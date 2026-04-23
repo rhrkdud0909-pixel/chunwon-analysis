@@ -1,0 +1,672 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>초원마을 부영아파트 재건축 분석 v3</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@400;600;700&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0d0f14;
+    --surface: #161923;
+    --surface2: #1e2330;
+    --border: #2a3040;
+    --gold: #c9a84c;
+    --gold-light: #e8c87a;
+    --red: #e05555;
+    --green: #4caf82;
+    --blue: #5a8dee;
+    --text: #e8eaf0;
+    --muted: #6b7591;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: var(--bg); color: var(--text); font-family: 'Noto Serif KR', serif; padding: 40px 24px; }
+  .container { max-width: 980px; margin: 0 auto; }
+
+  /* Header */
+  .header { border-left: 3px solid var(--gold); padding-left: 20px; margin-bottom: 48px; }
+  .header-label { font-family: 'DM Mono', monospace; font-size: 11px; color: var(--gold); letter-spacing: 3px; text-transform: uppercase; margin-bottom: 8px; }
+  .header h1 { font-size: 26px; font-weight: 700; line-height: 1.3; margin-bottom: 6px; }
+  .header p { font-size: 12px; color: var(--muted); font-family: 'DM Mono', monospace; line-height: 1.7; }
+
+  /* Section title */
+  .section-title { font-family: 'DM Mono', monospace; font-size: 10px; letter-spacing: 3px; text-transform: uppercase; color: var(--gold); margin-bottom: 16px; display: flex; align-items: center; gap: 10px; }
+  .section-title::after { content: ''; flex: 1; height: 1px; background: var(--border); }
+
+  /* Metrics */
+  .metrics-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 40px; }
+  .metric-card { background: var(--surface); border: 1px solid var(--border); border-top: 2px solid var(--gold); padding: 18px 16px; }
+  .metric-label { font-family: 'DM Mono', monospace; font-size: 10px; color: var(--muted); letter-spacing: 1px; margin-bottom: 8px; }
+  .metric-value { font-size: 19px; font-weight: 700; color: var(--gold-light); line-height: 1; margin-bottom: 4px; }
+  .metric-sub { font-size: 10px; color: var(--muted); font-family: 'DM Mono', monospace; }
+
+  /* Cost breakdown */
+  .cost-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 40px; }
+  .cost-card { background: var(--surface); border: 1px solid var(--border); padding: 20px; }
+  .cost-card-title { font-family: 'DM Mono', monospace; font-size: 10px; color: var(--gold); letter-spacing: 2px; text-transform: uppercase; margin-bottom: 14px; }
+  .cost-row { display: flex; justify-content: space-between; align-items: center; padding: 7px 0; border-bottom: 1px solid var(--border); font-family: 'DM Mono', monospace; font-size: 11px; }
+  .cost-row:last-child { border-bottom: none; padding-bottom: 0; }
+  .cost-row .label { color: var(--muted); }
+  .cost-row .val { color: var(--text); font-weight: 500; }
+  .cost-row.total { margin-top: 6px; padding-top: 10px; border-top: 1px solid var(--gold); border-bottom: none; }
+  .cost-row.total .label { color: var(--gold-light); font-weight: 600; }
+  .cost-row.total .val { color: var(--gold-light); font-size: 14px; font-weight: 700; }
+
+  /* Scenario cards */
+  .scenario-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-bottom: 40px; }
+  .scenario-card { background: var(--surface); border: 1px solid var(--border); padding: 22px 18px; text-align: center; }
+  .scenario-card.base { border-color: var(--gold); }
+  .scenario-badge { font-family: 'DM Mono', monospace; font-size: 9px; letter-spacing: 2px; text-transform: uppercase; color: var(--muted); margin-bottom: 10px; }
+  .scenario-card.base .scenario-badge { color: var(--gold); }
+  .scenario-unit-label { font-family: 'DM Mono', monospace; font-size: 10px; color: var(--muted); margin-bottom: 3px; }
+  .scenario-unit-val { font-size: 16px; font-weight: 700; color: var(--text); margin-bottom: 14px; }
+  .scenario-divider { height: 1px; background: var(--border); margin-bottom: 14px; }
+  .scenario-prop { font-size: 40px; font-weight: 700; color: var(--gold); line-height: 1; letter-spacing: -1px; }
+  .scenario-card.base .scenario-prop { color: var(--gold-light); font-size: 46px; }
+  .scenario-prop-unit { font-size: 18px; color: var(--muted); }
+  .scenario-prop-label { font-family: 'DM Mono', monospace; font-size: 10px; color: var(--muted); margin-top: 5px; }
+  .scenario-bar-wrap { margin-top: 14px; background: var(--surface2); height: 4px; border-radius: 2px; overflow: hidden; }
+  .scenario-bar { height: 100%; background: linear-gradient(90deg, var(--gold), var(--gold-light)); border-radius: 2px; animation: growBar 1.2s ease-out; }
+  @keyframes growBar { from { width: 0; } }
+  .scenario-detail { margin-top: 12px; font-family: 'DM Mono', monospace; font-size: 10px; color: var(--muted); text-align: left; line-height: 1.9; }
+  .scenario-detail span { color: var(--text); }
+
+  /* Contribution table */
+  .contrib-section { margin-bottom: 40px; }
+  .owner-label { background: var(--surface2); border: 1px solid var(--border); border-bottom: none; padding: 10px 16px; font-size: 13px; font-weight: 600; display: flex; align-items: center; gap: 10px; }
+  .owner-badge { font-family: 'DM Mono', monospace; font-size: 10px; background: var(--border); color: var(--muted); padding: 2px 8px; border-radius: 2px; }
+  .equity-val { margin-left: auto; font-family: 'DM Mono', monospace; font-size: 11px; color: var(--muted); }
+  .contrib-row { display: grid; grid-template-columns: 1.2fr 100px 100px 180px; gap: 0; border: 1px solid var(--border); border-top: none; }
+  .contrib-row:not(:last-child) { border-bottom: none; }
+  .contrib-cell { padding: 11px 14px; font-family: 'DM Mono', monospace; font-size: 11px; border-right: 1px solid var(--border); display: flex; align-items: center; }
+  .contrib-cell:last-child { border-right: none; }
+  .contrib-header { background: var(--surface2); color: var(--muted); font-size: 10px; letter-spacing: 1px; text-transform: uppercase; }
+  .contrib-row.data-row { background: var(--surface); }
+  .contrib-row.data-row:hover { background: var(--surface2); }
+  .amount-pos { color: var(--red); font-weight: 500; }
+  .amount-neg { color: var(--green); font-weight: 500; }
+  .amount-bar-wrap { flex: 1; background: var(--surface2); height: 3px; border-radius: 2px; margin-left: 8px; overflow: hidden; }
+  .amount-bar-pos { height: 100%; background: var(--red); border-radius: 2px; }
+  .amount-bar-neg { height: 100%; background: var(--green); border-radius: 2px; }
+  .gap-row { height: 16px; }
+
+  /* Star analysis */
+  .star-section { background: var(--surface); border: 1px solid var(--gold); padding: 28px; margin-bottom: 40px; }
+  .star-title { font-size: 15px; font-weight: 700; color: var(--gold-light); border-bottom: 1px solid var(--border); padding-bottom: 12px; margin-bottom: 20px; }
+  .flow-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 0; margin-bottom: 20px; }
+  .flow-item { text-align: center; padding: 14px 6px; position: relative; }
+  .flow-item::after { content: '→'; position: absolute; right: -8px; top: 50%; transform: translateY(-50%); color: var(--muted); font-size: 14px; }
+  .flow-item:last-child::after { display: none; }
+  .flow-label { font-family: 'DM Mono', monospace; font-size: 9px; color: var(--muted); letter-spacing: 1px; text-transform: uppercase; margin-bottom: 5px; }
+  .flow-val { font-size: 16px; font-weight: 700; line-height: 1.1; }
+  .flow-val.blue { color: var(--blue); }
+  .flow-val.red { color: var(--red); }
+  .flow-val.gold { color: var(--gold-light); }
+  .flow-val.green { color: var(--green); }
+  .flow-sub { font-family: 'DM Mono', monospace; font-size: 9px; color: var(--muted); margin-top: 4px; }
+  .result-scenario-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 16px; }
+  .result-s-card { background: var(--surface2); border: 1px solid var(--border); padding: 14px; text-align: center; }
+  .result-s-card.base { border-color: var(--gold); }
+  .result-s-badge { font-family: 'DM Mono', monospace; font-size: 9px; color: var(--muted); letter-spacing: 2px; margin-bottom: 8px; }
+  .result-s-card.base .result-s-badge { color: var(--gold); }
+  .result-s-row { display: flex; justify-content: space-between; align-items: center; padding: 3px 0; border-bottom: 1px solid var(--border); font-family: 'DM Mono', monospace; font-size: 10px; color: var(--muted); }
+  .result-s-row:last-child { border-bottom: none; }
+  .result-s-row span { color: var(--text); }
+  .result-s-profit { margin-top: 10px; padding-top: 10px; border-top: 2px solid var(--border); font-size: 20px; font-weight: 700; }
+  .result-s-profit.pos { color: var(--green); }
+  .result-s-profit-label { font-family: 'DM Mono', monospace; font-size: 9px; color: var(--muted); margin-top: 3px; }
+  .sensitivity-box { background: var(--bg); border: 1px solid var(--border); padding: 18px 20px; margin-bottom: 16px; }
+  .sens-title { font-family: 'DM Mono', monospace; font-size: 10px; color: var(--gold); letter-spacing: 2px; margin-bottom: 12px; }
+  .sens-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; text-align: center; }
+  .sens-case { font-family: 'DM Mono', monospace; font-size: 10px; color: var(--muted); margin-bottom: 4px; }
+  .sens-val { font-size: 16px; font-weight: 700; }
+  .sens-val.pos { color: var(--green); }
+  .sens-val.neg { color: var(--red); }
+  .sens-note { font-family: 'DM Mono', monospace; font-size: 9px; color: var(--muted); margin-top: 3px; }
+  .sens-divider { border-left: 1px solid var(--border); border-right: 1px solid var(--border); }
+  .insight-box { background: rgba(201,168,76,0.07); border: 1px solid rgba(201,168,76,0.3); padding: 14px 16px; }
+  .insight-label { font-family: 'DM Mono', monospace; font-size: 10px; color: var(--gold); margin-bottom: 6px; }
+  .insight-text { font-size: 12px; line-height: 1.75; color: var(--muted); }
+  .insight-text strong { color: var(--gold-light); }
+
+  /* Tab */
+  .tab-wrap { background: var(--surface); border: 1px solid var(--border); margin-bottom: 32px; overflow: hidden; }
+  .tab-buttons { display: flex; border-bottom: 1px solid var(--border); }
+  .tab-btn { flex: 1; background: var(--surface2); border: none; border-right: 1px solid var(--border); padding: 14px 20px; cursor: pointer; font-family: 'DM Mono', monospace; font-size: 11px; color: var(--muted); letter-spacing: 1px; text-transform: uppercase; display: flex; flex-direction: column; align-items: flex-start; gap: 3px; transition: all 0.2s; }
+  .tab-btn:last-child { border-right: none; }
+  .tab-btn.active { background: var(--surface); color: var(--gold); border-bottom: 2px solid var(--gold); margin-bottom: -1px; }
+  .tab-btn:hover:not(.active) { color: var(--text); background: var(--surface); }
+  .tab-sub { font-size: 9px; color: var(--muted); letter-spacing: 0.5px; text-transform: none; }
+  .tab-btn.active .tab-sub { color: var(--gold-light); opacity: 0.7; }
+  .tab-content { display: none; padding: 24px; }
+  .tab-content.active { display: block; }
+  .tab-desc { font-size: 12px; color: var(--muted); line-height: 1.7; margin-bottom: 18px; padding: 10px 14px; background: var(--bg); border-left: 2px solid var(--border); font-family: 'DM Mono', monospace; }
+  .tab-desc strong { color: var(--gold-light); }
+
+  /* Matrix */
+  .matrix-wrap { overflow-x: auto; }
+  .matrix-grid { display: grid; grid-template-columns: 110px repeat(6, 1fr); min-width: 720px; border: 1px solid var(--border); border-radius: 2px; overflow: hidden; }
+  .mx-header-corner { background: var(--bg); padding: 10px 8px; font-family: 'DM Mono', monospace; font-size: 9px; color: var(--muted); border-right: 1px solid var(--border); border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: center; text-align: center; line-height: 1.5; }
+  .mx-col-header { background: var(--bg); padding: 10px 6px; font-family: 'DM Mono', monospace; font-size: 9px; color: var(--muted); border-right: 1px solid var(--border); border-bottom: 2px solid var(--border); text-align: center; line-height: 1.5; }
+  .mx-col-header:last-child { border-right: none; }
+  .mx-row-header { background: var(--surface2); padding: 10px 8px; font-family: 'DM Mono', monospace; font-size: 10px; font-weight: 500; color: var(--text); border-right: 2px solid var(--border); border-bottom: 1px solid var(--border); display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; line-height: 1.4; }
+  .mx-row-header.base-row { background: rgba(201,168,76,0.12); color: var(--gold-light); border-right-color: var(--gold); }
+  .mx-cell { padding: 10px 6px; font-family: 'DM Mono', monospace; font-size: 10px; color: var(--text); border-right: 1px solid var(--border); border-bottom: 1px solid var(--border); text-align: center; display: flex; align-items: center; justify-content: center; }
+  .mx-cell:last-child { border-right: none; }
+  .mx-cell.base-cell { background: rgba(201,168,76,0.07); color: var(--gold-light); font-weight: 500; }
+  .mx-col-header-inline { padding: 10px 6px; font-family: 'DM Mono', monospace; font-size: 10px; border-right: 1px solid var(--border); border-bottom: 1px solid var(--border); text-align: center; display: flex; align-items: center; justify-content: center; }
+  .mx-col-header-inline.pos { color: var(--green); }
+  .mx-col-header-inline.neg { color: var(--red); }
+  .mx-cell.pos-val { color: var(--red); }
+  .mx-cell.neg-val { color: var(--green); }
+  .mx-cell.profit { color: var(--green); font-weight: 500; }
+  .mx-cell.loss { color: var(--red); font-weight: 500; }
+  .matrix-note { margin-top: 10px; font-family: 'DM Mono', monospace; font-size: 10px; color: var(--muted); padding: 8px 12px; background: var(--bg); border: 1px solid var(--border); line-height: 1.7; }
+  .matrix-note strong { color: var(--gold-light); }
+
+  /* Risk */
+  .risk-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-bottom: 32px; }
+  .risk-item { background: var(--surface); border: 1px solid var(--border); border-left: 3px solid var(--red); padding: 12px 14px; display: flex; gap: 10px; }
+  .risk-item.up { border-left-color: var(--green); }
+  .risk-icon { font-size: 14px; flex-shrink: 0; margin-top: 1px; }
+  .risk-text { font-size: 12px; line-height: 1.6; color: var(--muted); }
+  .risk-text strong { color: var(--text); display: block; margin-bottom: 2px; }
+
+  .footer-note { font-family: 'DM Mono', monospace; font-size: 10px; color: var(--muted); text-align: center; border-top: 1px solid var(--border); padding-top: 20px; line-height: 1.9; }
+
+  /* correction badge */
+  .correction-badge { display: inline-flex; align-items: center; gap: 6px; background: rgba(224,85,85,0.12); border: 1px solid rgba(224,85,85,0.3); color: var(--red); font-family: 'DM Mono', monospace; font-size: 10px; padding: 4px 10px; border-radius: 2px; margin-bottom: 16px; }
+</style>
+</head>
+<body>
+<div class="container">
+
+  <!-- Header -->
+  <div class="header">
+    <div class="header-label">Redevelopment Analysis v3 · 2026.04 · 사업비 전면 재산정</div>
+    <h1>초원마을 부영아파트<br>재건축 비례율 & 분담금 분석</h1>
+    <p>
+      평촌동 896-6 (관평로138번길 63) · A-13구역 단독 · 1,743세대 → 2,340세대<br>
+      용적률 370% · 지하3층~지상47층 · 공사비 850만원/평(지상) · 탁감가=일반분양가, 조합원가=탁감가×85%
+    </p>
+  </div>
+
+  <!-- 수정 내역 -->
+  <div class="correction-badge">⚑ v3 주요 수정 — 연면적 지하층 포함(74,530평), 조합원가=탁감가×85% 구조 정합성 반영</div>
+
+  <!-- Key Metrics -->
+  <div class="section-title">핵심 지표 (기준 시나리오)</div>
+  <div class="metrics-grid">
+    <div class="metric-card">
+      <div class="metric-label">종후자산 총액</div>
+      <div class="metric-value">1조 9,250억</div>
+      <div class="metric-sub">조합원가(탁감가×85%) × 2,340세대</div>
+    </div>
+    <div class="metric-card">
+      <div class="metric-label">총 사업비</div>
+      <div class="metric-value">9,351억</div>
+      <div class="metric-sub">공사비(지상+지하) + 기타</div>
+    </div>
+    <div class="metric-card">
+      <div class="metric-label">종전자산 총액</div>
+      <div class="metric-value">9,185억</div>
+      <div class="metric-sub">1,743세대 · 시세 100% 기준</div>
+    </div>
+    <div class="metric-card">
+      <div class="metric-label">기준 비례율</div>
+      <div class="metric-value" style="color:var(--gold)">107.8%</div>
+      <div class="metric-sub">공사비 850만원/평 기준</div>
+    </div>
+  </div>
+
+  <!-- 사업비 상세 -->
+  <div class="section-title">사업비 상세 내역</div>
+  <div class="cost-grid">
+    <div class="cost-card">
+      <div class="cost-card-title">공사비 — 지상 + 지하 분리 산정</div>
+      <div class="cost-row"><span class="label">지상 연면적</span><span class="val">51,400평 (169,620㎡)</span></div>
+      <div class="cost-row"><span class="label">지하 연면적 (지상×45%)</span><span class="val">23,130평</span></div>
+      <div class="cost-row"><span class="label">총 연면적</span><span class="val">74,530평</span></div>
+      <div class="cost-row"><span class="label">지상 공사비 단가</span><span class="val">850만원/평</span></div>
+      <div class="cost-row"><span class="label">지하 공사비 단가 (지상+6%)</span><span class="val">900만원/평</span></div>
+      <div class="cost-row"><span class="label">지상 공사비</span><span class="val">4,369억</span></div>
+      <div class="cost-row"><span class="label">지하 공사비</span><span class="val">2,082억</span></div>
+      <div class="cost-row total"><span class="label">공사비 소계</span><span class="val">6,451억</span></div>
+    </div>
+    <div class="cost-card">
+      <div class="cost-card-title">기타 사업비 항목</div>
+      <div class="cost-row"><span class="label">설계·감리비 (공사비 5.4%)</span><span class="val">350억</span></div>
+      <div class="cost-row"><span class="label">정비업체·용역비</span><span class="val">150억</span></div>
+      <div class="cost-row"><span class="label">이주비 지원 (1,743세대)</span><span class="val">350억</span></div>
+      <div class="cost-row"><span class="label">철거비 (13개동 15층)</span><span class="val">150억</span></div>
+      <div class="cost-row"><span class="label">금융비용 (PF 연4%×2.7년)</span><span class="val">700억</span></div>
+      <div class="cost-row"><span class="label">기부채납·공공기여</span><span class="val">700억</span></div>
+      <div class="cost-row"><span class="label">분양·홍보비</span><span class="val">200억</span></div>
+      <div class="cost-row"><span class="label">예비비 (총사업비 3%)</span><span class="val">300억</span></div>
+      <div class="cost-row total"><span class="label">기타 소계</span><span class="val">2,900억</span></div>
+    </div>
+  </div>
+
+  <!-- Scenario: 비례율 -->
+  <div class="section-title">공사비 시나리오별 비례율 (지상 기준 ±5%)</div>
+  <div class="scenario-grid">
+    <div class="scenario-card">
+      <div class="scenario-badge">낙관 · 지상 -5%</div>
+      <div class="scenario-unit-label">지상 / 지하 단가</div>
+      <div class="scenario-unit-val">807 / 855만원</div>
+      <div class="scenario-divider"></div>
+      <div class="scenario-prop">111.4<span class="scenario-prop-unit">%</span></div>
+      <div class="scenario-prop-label">비례율</div>
+      <div class="scenario-bar-wrap"><div class="scenario-bar" style="width:74%"></div></div>
+      <div class="scenario-detail">
+        지상공사비: <span>4,148억</span><br>
+        지하공사비: <span>1,978억</span><br>
+        총 사업비: <span>9,020억</span><br>
+        순수익: <span>10,230억</span>
+      </div>
+    </div>
+    <div class="scenario-card base">
+      <div class="scenario-badge">기준 · 850만원</div>
+      <div class="scenario-unit-label">지상 / 지하 단가</div>
+      <div class="scenario-unit-val">850 / 900만원</div>
+      <div class="scenario-divider"></div>
+      <div class="scenario-prop">107.8<span class="scenario-prop-unit">%</span></div>
+      <div class="scenario-prop-label">비례율 · 기준값</div>
+      <div class="scenario-bar-wrap"><div class="scenario-bar" style="width:72%"></div></div>
+      <div class="scenario-detail">
+        지상공사비: <span>4,369억</span><br>
+        지하공사비: <span>2,082억</span><br>
+        총 사업비: <span>9,351억</span><br>
+        순수익: <span>9,899억</span>
+      </div>
+    </div>
+    <div class="scenario-card">
+      <div class="scenario-badge">비관 · 지상 +5%</div>
+      <div class="scenario-unit-label">지상 / 지하 단가</div>
+      <div class="scenario-unit-val">893 / 945만원</div>
+      <div class="scenario-divider"></div>
+      <div class="scenario-prop">104.5<span class="scenario-prop-unit">%</span></div>
+      <div class="scenario-prop-label">비례율</div>
+      <div class="scenario-bar-wrap"><div class="scenario-bar" style="width:70%"></div></div>
+      <div class="scenario-detail">
+        지상공사비: <span>4,588억</span><br>
+        지하공사비: <span>2,185억</span><br>
+        총 사업비: <span>9,682억</span><br>
+        순수익: <span>9,568억</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Contribution Table -->
+  <div class="section-title">평형별 분담금 매트릭스 (기준 비례율 107.8%)</div>
+  <div class="contrib-section">
+    <div class="contrib-row">
+      <div class="contrib-cell contrib-header">신청 타입</div>
+      <div class="contrib-cell contrib-header">조합원 분양가</div>
+      <div class="contrib-cell contrib-header">권리가액</div>
+      <div class="contrib-cell contrib-header">분담금</div>
+    </div>
+
+    <!-- 51㎡: 권리가액 4.0억×107.8% = 4.31억 -->
+    <div class="owner-label">기존 51㎡ 보유자<span class="owner-badge">소형</span><span class="equity-val">종전가 4.0억 → 권리가액 4.31억</span></div>
+    <div class="contrib-row data-row">
+      <div class="contrib-cell">41형 (41㎡) 신청</div>
+      <div class="contrib-cell">6.38억</div>
+      <div class="contrib-cell">4.31억</div>
+      <div class="contrib-cell"><span class="amount-pos">+ 2.07억</span><div class="amount-bar-wrap"><div class="amount-bar-pos" style="width:27%"></div></div></div>
+    </div>
+    <div class="contrib-row data-row">
+      <div class="contrib-cell">59형 (59㎡) 신청</div>
+      <div class="contrib-cell">8.93억</div>
+      <div class="contrib-cell">4.31억</div>
+      <div class="contrib-cell"><span class="amount-pos">+ 4.62억</span><div class="amount-bar-wrap"><div class="amount-bar-pos" style="width:61%"></div></div></div>
+    </div>
+    <div class="contrib-row data-row"><div class="contrib-cell">84형 (84㎡) 신청</div><div class="contrib-cell">11.90억</div><div class="contrib-cell">4.31억</div>
+      <div class="contrib-cell"><span class="amount-pos">+ 7.59억</span><div class="amount-bar-wrap"><div class="amount-bar-pos" style="width:100%"></div></div></div>
+    </div>
+
+    <div class="gap-row"></div>
+
+    <!-- 68㎡: 권리가액 5.5억×107.8% = 5.93억 -->
+    <div class="owner-label">기존 68㎡ 보유자<span class="owner-badge">중형</span><span class="equity-val">종전가 5.5억 → 권리가액 5.93억</span></div>
+    <div class="contrib-row data-row">
+      <div class="contrib-cell">41형 (41㎡) 신청</div>
+      <div class="contrib-cell">6.38억</div>
+      <div class="contrib-cell">5.93억</div>
+      <div class="contrib-cell"><span class="amount-pos">+ 0.45억</span><div class="amount-bar-wrap"><div class="amount-bar-pos" style="width:6%"></div></div></div>
+    </div>
+    <div class="contrib-row data-row">
+      <div class="contrib-cell">59형 (59㎡) 신청</div>
+      <div class="contrib-cell">8.93억</div>
+      <div class="contrib-cell">5.93억</div>
+      <div class="contrib-cell"><span class="amount-pos">+ 3.00억</span><div class="amount-bar-wrap"><div class="amount-bar-pos" style="width:40%"></div></div></div>
+    </div>
+    <div class="contrib-row data-row">
+      <div class="contrib-cell">84형 (84㎡) 신청</div>
+      <div class="contrib-cell">11.90억</div>
+      <div class="contrib-cell">5.93억</div>
+      <div class="contrib-cell"><span class="amount-pos">+ 5.97억</span><div class="amount-bar-wrap"><div class="amount-bar-pos" style="width:79%"></div></div></div>
+    </div>
+
+    <div class="gap-row"></div>
+
+    <!-- 81㎡: 권리가액 7.5억×107.8% = 8.09억 -->
+    <div class="owner-label">기존 81㎡ 보유자<span class="owner-badge">대형</span><span class="equity-val">종전가 7.5억 → 권리가액 8.09억</span></div>
+    <div class="contrib-row data-row">
+      <div class="contrib-cell">41형 (41㎡) 신청</div>
+      <div class="contrib-cell">6.38억</div>
+      <div class="contrib-cell">8.09억</div>
+      <div class="contrib-cell"><span class="amount-neg">△ 1.71억 환급</span><div class="amount-bar-wrap"><div class="amount-bar-neg" style="width:23%"></div></div></div>
+    </div>
+    <div class="contrib-row data-row">
+      <div class="contrib-cell">59형 (59㎡) 신청</div>
+      <div class="contrib-cell">8.93억</div>
+      <div class="contrib-cell">8.09억</div>
+      <div class="contrib-cell"><span class="amount-pos">+ 0.84억</span><div class="amount-bar-wrap"><div class="amount-bar-pos" style="width:11%"></div></div></div>
+    </div>
+    <div class="contrib-row data-row">
+      <div class="contrib-cell">84형 (84㎡) 신청</div>
+      <div class="contrib-cell">11.90억</div>
+      <div class="contrib-cell">8.09억</div>
+      <div class="contrib-cell"><span class="amount-pos">+ 3.81억</span><div class="amount-bar-wrap"><div class="amount-bar-pos" style="width:50%"></div></div></div>
+    </div>
+  </div>
+
+  <!-- Star Analysis -->
+  <div class="section-title">51㎡ 매수자 (4.4억) → 59형 신청 시 시세차익 분석</div>
+  <div class="star-section">
+    <div class="star-title">총 투자비 대비 준공 후 예상 시세차익 (기준 비례율 107.8%)</div>
+    <div class="flow-grid">
+      <div class="flow-item"><div class="flow-label">매입가</div><div class="flow-val blue">4.4억</div><div class="flow-sub">51㎡ 현재</div></div>
+      <div class="flow-item"><div class="flow-label">분담금</div><div class="flow-val red">+4.62억</div><div class="flow-sub">59형 신청</div></div>
+      <div class="flow-item"><div class="flow-label">총 투자비</div><div class="flow-val red">9.02억</div><div class="flow-sub">매입+분담금</div></div>
+      <div class="flow-item"><div class="flow-label">일반분양가</div><div class="flow-val gold">10.5억</div><div class="flow-sub">탁감가 (59형)</div></div>
+      <div class="flow-item"><div class="flow-label">시세차익</div><div class="flow-val green">+1.48억</div><div class="flow-sub">세전 기준</div></div>
+    </div>
+
+    <div style="font-family:'DM Mono',monospace;font-size:9px;color:var(--gold);letter-spacing:2px;margin-bottom:10px;">공사비 시나리오별 결과</div>
+    <div class="result-scenario-grid">
+      <div class="result-s-card">
+        <div class="result-s-badge">낙관 · 807만원/평</div>
+        <div class="result-s-row">비례율 <span>111.4%</span></div>
+        <div class="result-s-row">권리가액 <span>4.46억</span></div>
+        <div class="result-s-row">분담금 <span>4.47억</span></div>
+        <div class="result-s-row">총 투자비 <span>8.87억</span></div>
+        <div class="result-s-profit pos">+1.63억</div>
+        <div class="result-s-profit-label">수익률 18.4%</div>
+      </div>
+      <div class="result-s-card base">
+        <div class="result-s-badge">기준 · 850만원/평</div>
+        <div class="result-s-row">비례율 <span>107.8%</span></div>
+        <div class="result-s-row">권리가액 <span>4.31억</span></div>
+        <div class="result-s-row">분담금 <span>4.62억</span></div>
+        <div class="result-s-row">총 투자비 <span>9.02억</span></div>
+        <div class="result-s-profit pos">+1.48억</div>
+        <div class="result-s-profit-label">수익률 16.4%</div>
+      </div>
+      <div class="result-s-card">
+        <div class="result-s-badge">비관 · 893만원/평</div>
+        <div class="result-s-row">비례율 <span>104.5%</span></div>
+        <div class="result-s-row">권리가액 <span>4.18억</span></div>
+        <div class="result-s-row">분담금 <span>4.75억</span></div>
+        <div class="result-s-row">총 투자비 <span>9.15억</span></div>
+        <div class="result-s-profit pos">+1.35억</div>
+        <div class="result-s-profit-label">수익률 14.8%</div>
+      </div>
+    </div>
+
+    <div class="sensitivity-box">
+      <div class="sens-title">SENSITIVITY · 준공 후 시세 변동 (기준 비례율 107.8%)</div>
+      <div class="sens-grid">
+        <div class="sens-item">
+          <div class="sens-case">준공 시세 -10% (9.45억)</div>
+          <div class="sens-val neg">△ 0.57억</div>
+          <div class="sens-note">손실 구간 진입</div>
+        </div>
+        <div class="sens-item sens-divider">
+          <div class="sens-case">탁감가 유지 (10.5억)</div>
+          <div class="sens-val pos">+ 1.48억</div>
+          <div class="sens-note">기준 시나리오</div>
+        </div>
+        <div class="sens-item">
+          <div class="sens-case">준공 시세 +10% (11.55억)</div>
+          <div class="sens-val pos">+ 2.53억</div>
+          <div class="sens-note">수익률 28.0%</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="insight-box">
+      <div class="insight-label">💡 KEY INSIGHT</div>
+      <div class="insight-text">
+        사업비를 지하층 포함 전체 연면적(74,530평) 기준으로 재산정하니 비례율이 <strong>107.8%</strong>로 현실적인 수준에 수렴했어. 4.4억에 51㎡ 매입 후 59형 신청 시 총 투자비 9.02억, 기준 시세차익 <strong>+1.48억 (16.4%)</strong>이야. 7~10년 보유 기간을 고려한 연환산 수익률은 약 1.5~2.3% 수준으로 단순 차익 목적만으로는 낮아. 핵심 베팅 포인트는 <strong>준공 후 신축 프리미엄</strong>이야. 준공 시세가 탁감가 대비 -10% 하락하면 손실 구간에 진입하므로 평촌역 도보 3분 입지가 신축 시세를 얼마나 끌어올리느냐가 사업 성패를 가르게 돼.
+      </div>
+    </div>
+  </div>
+
+  <!-- Sensitivity Tab -->
+  <div class="section-title">민감도 분석 — 단위 임팩트 매트릭스</div>
+  <div class="tab-wrap">
+    <div class="tab-buttons">
+      <button class="tab-btn active" onclick="switchTab('construction', this)">공사비 임팩트<span class="tab-sub">지상 평당 10만원 변동</span></button>
+      <button class="tab-btn" onclick="switchTab('price', this)">분양가 임팩트<span class="tab-sub">평당 100만원/㎡ 변동</span></button>
+    </div>
+
+    <!-- Tab 1: 공사비 -->
+    <div id="tab-construction" class="tab-content active">
+      <div class="tab-desc">
+        지상공사비 <strong>10만원/평 변동</strong> → 공사비 변동 51,400평 × 10만 = 51.4억 → 비례율 ±0.56%p → 51㎡ 권리가액 ±224만원<br>
+        지하공사비도 연동 변동 (지상+6% 고정 비율 유지) → 실질 임팩트: 지상 10만원 변동 시 총공사비 약 ±62억 → 비례율 ±0.67%p
+      </div>
+      <div class="matrix-wrap">
+        <div class="matrix-grid">
+          <div class="mx-header-corner">지상공사비<br>(만원/평)</div>
+          <div class="mx-col-header">비례율</div>
+          <div class="mx-col-header">51㎡<br>권리가액</div>
+          <div class="mx-col-header">51㎡→59형<br>분담금</div>
+          <div class="mx-col-header">51㎡→59형<br>시세차익</div>
+          <div class="mx-col-header">68㎡→59형<br>분담금</div>
+          <div class="mx-col-header">81㎡→59형<br>분담금</div>
+
+          <!-- 700 -->
+          <div class="mx-row-header">700</div>
+          <div class="mx-col-header-inline pos">+121.9%</div>
+          <div class="mx-cell">4.88억</div>
+          <div class="mx-cell neg-val">4.05억</div>
+          <div class="mx-cell profit">+2.45억</div>
+          <div class="mx-cell neg-val">2.47억</div>
+          <div class="mx-cell neg-val">△0.59억</div>
+
+          <!-- 750 -->
+          <div class="mx-row-header">750</div>
+          <div class="mx-col-header-inline pos">+115.2%</div>
+          <div class="mx-cell">4.61억</div>
+          <div class="mx-cell neg-val">4.32억</div>
+          <div class="mx-cell profit">+2.18억</div>
+          <div class="mx-cell neg-val">2.74억</div>
+          <div class="mx-cell neg-val">△0.32억</div>
+
+          <!-- 800 -->
+          <div class="mx-row-header">800</div>
+          <div class="mx-col-header-inline pos">+111.4%</div>
+          <div class="mx-cell">4.46억</div>
+          <div class="mx-cell neg-val">4.47억</div>
+          <div class="mx-cell profit">+2.03억</div>
+          <div class="mx-cell neg-val">2.89억</div>
+          <div class="mx-cell neg-val">△0.17억</div>
+
+          <!-- 850 BASE -->
+          <div class="mx-row-header base-row">850 ★</div>
+          <div class="mx-cell base-cell">107.8%</div>
+          <div class="mx-cell base-cell">4.31억</div>
+          <div class="mx-cell base-cell">4.62억</div>
+          <div class="mx-cell base-cell">+1.48억</div>
+          <div class="mx-cell base-cell">3.00억</div>
+          <div class="mx-cell base-cell">+0.84억</div>
+
+          <!-- 900 -->
+          <div class="mx-row-header">900</div>
+          <div class="mx-col-header-inline neg">△104.5%</div>
+          <div class="mx-cell">4.18억</div>
+          <div class="mx-cell pos-val">4.75억</div>
+          <div class="mx-cell profit">+1.35억</div>
+          <div class="mx-cell pos-val">3.17억</div>
+          <div class="mx-cell pos-val">+0.76억</div>
+
+          <!-- 950 -->
+          <div class="mx-row-header">950</div>
+          <div class="mx-col-header-inline neg">△101.2%</div>
+          <div class="mx-cell">4.05억</div>
+          <div class="mx-cell pos-val">4.88억</div>
+          <div class="mx-cell profit">+1.22억</div>
+          <div class="mx-cell pos-val">3.30억</div>
+          <div class="mx-cell pos-val">+0.64억</div>
+
+          <!-- 1000 -->
+          <div class="mx-row-header">1,000</div>
+          <div class="mx-col-header-inline neg">△97.8%</div>
+          <div class="mx-cell">3.91억</div>
+          <div class="mx-cell pos-val">5.02억</div>
+          <div class="mx-cell loss">+1.08억</div>
+          <div class="mx-cell pos-val">3.44억</div>
+          <div class="mx-cell pos-val">+0.51억</div>
+
+          <!-- 1050 -->
+          <div class="mx-row-header">1,050</div>
+          <div class="mx-col-header-inline neg">△94.5%</div>
+          <div class="mx-cell">3.78억</div>
+          <div class="mx-cell pos-val">5.15억</div>
+          <div class="mx-cell loss">+0.95억</div>
+          <div class="mx-cell pos-val">3.57억</div>
+          <div class="mx-cell pos-val">+0.36억</div>
+        </div>
+        <div class="matrix-note">
+          단위 임팩트 (지상 10만원/평 ↑): 총공사비 <strong>+62억</strong> → 비례율 <strong>△0.67%p</strong> → 51㎡ 권리가액 <strong>△268만원</strong> → 분담금 <strong>+268만원</strong> · 시세차익 <strong>△268만원</strong>
+        </div>
+      </div>
+    </div>
+
+    <!-- Tab 2: 분양가 -->
+    <div id="tab-price" class="tab-content">
+      <div class="tab-desc">
+        분양가(탁감가=일반분양가) <strong>100만원/㎡ 변동</strong> → 조합원가(×85%) 변동 → 종후자산·비례율·권리가액·분담금·시세차익 복합 변동<br>
+        기준: 59형 탁감가 10.5억 = <strong>1,780만원/㎡</strong> · 조합원가 8.93억 = 1,513만원/㎡
+      </div>
+      <div class="matrix-wrap">
+        <div class="matrix-grid">
+          <div class="mx-header-corner">59형 탁감가<br>(만원/㎡)</div>
+          <div class="mx-col-header">비례율</div>
+          <div class="mx-col-header">51㎡<br>권리가액</div>
+          <div class="mx-col-header">조합원가<br>(59형)</div>
+          <div class="mx-col-header">51㎡→59형<br>분담금</div>
+          <div class="mx-col-header">51㎡→59형<br>시세차익</div>
+          <div class="mx-col-header">68㎡→59형<br>분담금</div>
+
+          <!-- 1,380 (59형 8.14억 / 조합원가 6.92억) -->
+          <div class="mx-row-header">1,380<br><span style="font-size:9px;color:var(--muted)">탁감 8.14억</span></div>
+          <div class="mx-col-header-inline neg">△101.5%</div>
+          <div class="mx-cell">4.06억</div>
+          <div class="mx-cell">6.92억</div>
+          <div class="mx-cell pos-val">2.86억</div>
+          <div class="mx-cell loss">△0.28억</div>
+          <div class="mx-cell pos-val">0.99억</div>
+
+          <!-- 1,480 (59형 8.73억 / 조합원가 7.42억) -->
+          <div class="mx-row-header">1,480<br><span style="font-size:9px;color:var(--muted)">탁감 8.73억</span></div>
+          <div class="mx-col-header-inline neg">△103.5%</div>
+          <div class="mx-cell">4.14억</div>
+          <div class="mx-cell">7.42억</div>
+          <div class="mx-cell pos-val">3.28억</div>
+          <div class="mx-cell loss">+0.59억</div>
+          <div class="mx-cell pos-val">1.49억</div>
+
+          <!-- 1,580 (59형 9.32억 / 조합원가 7.92억) -->
+          <div class="mx-row-header">1,580<br><span style="font-size:9px;color:var(--muted)">탁감 9.32억</span></div>
+          <div class="mx-col-header-inline neg">△105.6%</div>
+          <div class="mx-cell">4.22억</div>
+          <div class="mx-cell">7.92억</div>
+          <div class="mx-cell pos-val">3.70억</div>
+          <div class="mx-cell profit">+0.62억</div>
+          <div class="mx-cell pos-val">1.99억</div>
+
+          <!-- 1,680 (59형 9.91억 / 조합원가 8.42억) -->
+          <div class="mx-row-header">1,680<br><span style="font-size:9px;color:var(--muted)">탁감 9.91억</span></div>
+          <div class="mx-col-header-inline neg">△106.7%</div>
+          <div class="mx-cell">4.27억</div>
+          <div class="mx-cell">8.42억</div>
+          <div class="mx-cell pos-val">4.15억</div>
+          <div class="mx-cell profit">+0.91억</div>
+          <div class="mx-cell pos-val">2.49억</div>
+
+          <!-- 1,780 기준 (59형 10.5억 / 조합원가 8.93억) -->
+          <div class="mx-row-header base-row">1,780 ★<br><span style="font-size:9px;color:var(--gold)">탁감 10.5억</span></div>
+          <div class="mx-cell base-cell">107.8%</div>
+          <div class="mx-cell base-cell">4.31억</div>
+          <div class="mx-cell base-cell">8.93억</div>
+          <div class="mx-cell base-cell">4.62억</div>
+          <div class="mx-cell base-cell">+1.48억</div>
+          <div class="mx-cell base-cell">3.00억</div>
+
+          <!-- 1,880 (59형 11.09억 / 조합원가 9.43억) -->
+          <div class="mx-row-header">1,880<br><span style="font-size:9px;color:var(--muted)">탁감 11.09억</span></div>
+          <div class="mx-col-header-inline pos">+108.9%</div>
+          <div class="mx-cell">4.36억</div>
+          <div class="mx-cell">9.43억</div>
+          <div class="mx-cell neg-val">5.07억</div>
+          <div class="mx-cell profit">+1.69억</div>
+          <div class="mx-cell neg-val">3.50억</div>
+
+          <!-- 1,980 (59형 11.68억 / 조합원가 9.93억) -->
+          <div class="mx-row-header">1,980<br><span style="font-size:9px;color:var(--muted)">탁감 11.68억</span></div>
+          <div class="mx-col-header-inline pos">+110.0%</div>
+          <div class="mx-cell">4.40억</div>
+          <div class="mx-cell">9.93억</div>
+          <div class="mx-cell neg-val">5.53억</div>
+          <div class="mx-cell profit">+2.15억</div>
+          <div class="mx-cell neg-val">3.95억</div>
+
+          <!-- 2,080 (59형 12.27억 / 조합원가 10.43억) -->
+          <div class="mx-row-header">2,080<br><span style="font-size:9px;color:var(--muted)">탁감 12.27억</span></div>
+          <div class="mx-col-header-inline pos">+111.2%</div>
+          <div class="mx-cell">4.45억</div>
+          <div class="mx-cell">10.43억</div>
+          <div class="mx-cell neg-val">5.98억</div>
+          <div class="mx-cell profit">+2.29억</div>
+          <div class="mx-cell neg-val">4.50억</div>
+        </div>
+        <div class="matrix-note">
+          단위 임팩트 (탁감가 100만원/㎡ ↑, 59형 기준): 조합원가 <strong>+50.2만원/㎡ (×85%)</strong> → 종후자산 <strong>+118억</strong> → 비례율 <strong>+1.28%p</strong> → 권리가액 <strong>+512만원</strong> · 분담금 <strong>+해당타입 조합원가 상승분 - 권리가액 증가분</strong> · 시세차익은 탁감가 상승분 전체 귀속
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Risk -->
+  <div class="section-title">리스크 & 업사이드</div>
+  <div class="risk-grid">
+    <div class="risk-item"><div class="risk-icon">⚠</div><div class="risk-text"><strong>비례율 100% 내외 — 손익분기 근접</strong>비관 시나리오(공사비 950만원↑) 시 비례율 100% 하회 가능. 추가 공사비 상승 리스크 상존</div></div>
+    <div class="risk-item"><div class="risk-icon">⚠</div><div class="risk-text"><strong>준공 후 시세 -10% 시 손실</strong>탁감가 대비 -10% 하락 시 51㎡→59형 투자자 0.57억 손실. 신축 프리미엄 형성이 핵심 변수</div></div>
+    <div class="risk-item"><div class="risk-icon">⚠</div><div class="risk-text"><strong>소형 보유자 분담금 부담</strong>51㎡ 보유자의 59형 신청 분담금 4.62억은 현 매입가(4.4억) 대비 1.05배 수준. 동의율 확보 난항 가능</div></div>
+    <div class="risk-item"><div class="risk-icon">⚠</div><div class="risk-text"><strong>2차 배정 경쟁 심화</strong>A-13은 2026년 2차 물량(4,866호) 경쟁 구도. 단독 1,743호라 유리하나 행정절차 지연 리스크 존재</div></div>
+    <div class="risk-item up"><div class="risk-icon">↑</div><div class="risk-text"><strong>평촌역 도보 3분 초역세권</strong>준공 시 신축 프리미엄 형성 최우선 입지. 탁감가 +10% 달성 시 차익 2.53억으로 도약</div></div>
+    <div class="risk-item up"><div class="risk-icon">↑</div><div class="risk-text"><strong>단독 단지 독립정산 구조</strong>A-13 단독구역으로 타 단지와 이해충돌 없이 사업 추진 가능. 의사결정 속도 우위</div></div>
+  </div>
+
+  <div class="footer-note">
+    v3 수정사항: 연면적 지하층 포함(74,530평) · 공사비 지상850만/지하900만 분리 적용 · 조합원가=탁감가×85% 구조 정합성 반영<br>
+    A-13구역 (초원부영 단독 1,743세대) · 실제 비례율 및 분담금은 감정평가·사업시행계획 인가 단계에서 확정<br>
+    본 자료는 추정치 기반 참고용입니다 · Prepared by Claude Analysis · 2026.04
+  </div>
+
+</div>
+
+<script>
+  function switchTab(id, btn) {
+    document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
+    document.querySelectorAll('.tab-btn').forEach(el => el.classList.remove('active'));
+    document.getElementById('tab-' + id).classList.add('active');
+    btn.classList.add('active');
+  }
+</script>
+</body>
+</html>
